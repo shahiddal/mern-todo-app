@@ -4,11 +4,21 @@ import cors from "cors";
 import { ObjectId } from "mongodb";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
+import cookieParser from "cookie-parser"; // 👈 Cookies read karne ke liye added
 
 const app = express();
 
 app.use(express.json());
-app.use(cors());
+// CORS ko credentials accept karne ke liye update kiya
+app.use(
+  cors({
+    origin: "http://localhost:5173", // Apne frontend ka exact URL yahan dalein (jaise Vite ka default 5173 hota hai)
+    credentials: true,
+  }),
+);
+app.use(cookieParser()); // 👈 Cookie parser middleware active kiya
+
+const JWT_SECRET = "secretkey"; // 👈 Ek standard secret key define ki
 
 /* ================= Sign Up Task ================= */
 app.post("/signup", async (req, res) => {
@@ -22,13 +32,13 @@ app.post("/signup", async (req, res) => {
     const db = await connection();
     const collection = db.collection("users");
 
-    /*  Check existing user */
+    /* Check existing user */
     const existingUser = await collection.findOne({ email });
     if (existingUser) {
       return res.send({ success: false, message: "User already exists" });
     }
 
-    /*  Hash password */
+    /* Hash password */
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const newUser = {
@@ -39,8 +49,8 @@ app.post("/signup", async (req, res) => {
 
     const result = await collection.insertOne(newUser);
 
-    /*  Generate token */
-    const token = jwt.sign({ userId: result.insertedId, email }, "secretkey", {
+    /* Generate token */
+    const token = jwt.sign({ userId: result.insertedId, email }, JWT_SECRET, {
       expiresIn: "5d",
     });
 
@@ -73,22 +83,22 @@ app.post("/login", async (req, res) => {
     const db = await connection();
     const collection = db.collection("users");
 
-    /*  Find user */
+    /* Find user */
     const user = await collection.findOne({ email });
 
     if (!user) {
       return res.send({ success: false, message: "User not found" });
     }
 
-    /*  Compare password */
+    /* Compare password */
     const isMatch = await bcrypt.compare(password, user.password);
 
     if (!isMatch) {
       return res.send({ success: false, message: "Wrong password" });
     }
 
-    /*  Generate token */
-    const token = jwt.sign({ userId: user._id, email }, "secretkey", {
+    /* Generate token */
+    const token = jwt.sign({ userId: user._id, email }, JWT_SECRET, {
       expiresIn: "5d",
     });
 
@@ -244,14 +254,22 @@ app.delete("/delete-multiple", verifyToken, async (req, res) => {
 
 /* ================= Token Verification ================= */
 function verifyToken(req, res, next) {
-  const token = req.cookies["token"];
-  jwt.verify(token, "google", (err, decoded) => {
+  // cookie-parser ki wajah se ab req.cookies kaam karega
+  const token = req.cookies ? req.cookies["token"] : null;
+
+  if (!token) {
+    return res.status(401).send({ msg: "token missing", success: false });
+  }
+
+  jwt.verify(token, JWT_SECRET, (err, decoded) => {
+    // 👈 "google" hata kar JWT_SECRET kiya
     if (err) {
       return res.send({
         msg: "invalid token",
         success: false,
       });
     }
+    req.user = decoded; // Optional: future use ke liye data save karne ke liye
     next();
   });
 }

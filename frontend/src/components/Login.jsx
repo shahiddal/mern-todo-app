@@ -8,11 +8,10 @@ const Login = () => {
   });
 
   const navigate = useNavigate();
-  const [login, setLogin] = useState(false);
 
   const handlelogin = async () => {
     try {
-      let response = await fetch("http://localhost:3200/login", {
+      const response = await fetch("http://localhost:3200/login", {
         method: "POST",
         body: JSON.stringify(userData),
         headers: {
@@ -25,7 +24,7 @@ const Login = () => {
       if (result.success) {
         document.cookie = `token=${result.token}; path=/; max-age=3600`;
         localStorage.setItem("Signup", userData.email);
-        window.dispatchEvent(new Event("storage")); // Trigger storage event to update login state in Navbar
+
         navigate("/link");
       } else {
         alert(result.message);
@@ -34,6 +33,7 @@ const Login = () => {
       console.log("login error:", err);
     }
   };
+
   return (
     <div className="min-h-[85vh] flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-3">
       <div className="bg-white dark:bg-gray-800 shadow-md rounded-2xl p-6 w-full max-w-md">
@@ -41,33 +41,29 @@ const Login = () => {
           Login
         </h1>
 
-        {/* Email */}
         <input
           type="email"
           placeholder="Enter your email"
-          className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-black dark:text-white rounded-lg p-3 w-full mb-4 outline-none focus:ring-2 focus:ring-blue-400"
+          className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-black dark:text-white rounded-lg p-3 w-full mb-4"
           onChange={(e) => setUserData({ ...userData, email: e.target.value })}
         />
 
-        {/* Password */}
         <input
           type="password"
           placeholder="Enter your password"
-          className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-black dark:text-white rounded-lg p-3 w-full mb-4 outline-none focus:ring-2 focus:ring-blue-400"
+          className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-black dark:text-white rounded-lg p-3 w-full mb-4"
           onChange={(e) =>
             setUserData({ ...userData, password: e.target.value })
           }
         />
 
-        {/* Button */}
         <button
           onClick={handlelogin}
-          className="bg-blue-600 hover:bg-blue-700 text-white w-full py-3 rounded-lg transition"
+          className="bg-blue-600 hover:bg-blue-700 text-white w-full py-3 rounded-lg"
         >
           Login
         </button>
 
-        {/* Link */}
         <p className="text-center text-sm mt-4 text-gray-600 dark:text-gray-300">
           Don’t have an account?{" "}
           <Link to="/signup" className="text-blue-600 font-medium">

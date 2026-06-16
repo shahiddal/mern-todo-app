@@ -1,5 +1,5 @@
 import "./App.css";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import AddTask from "./components/AddTask";
 import List from "./components/List";
@@ -14,7 +14,7 @@ function App() {
   const [theme, setTheme] = useState(localStorage.getItem("theme") || "light");
 
   useEffect(() => {
-    const root = window.document.documentElement;
+    const root = document.documentElement;
 
     if (theme === "dark") {
       root.classList.add("dark");
@@ -25,34 +25,82 @@ function App() {
     localStorage.setItem("theme", theme);
   }, [theme]);
 
+  // Check karne ke liye ki user logged in hai ya nahi (UX optimize karne ke liye)
+  const isAuthenticated = localStorage.getItem("Signup");
+
   return (
     <div
-      className="min-h-screen bg-white dark:bg-gray-900
-     text-black dark:text-white transition-colors duration-300 "
+      className="min-h-screen bg-white dark:bg-gray-900 text-black dark:text-white 
+      transition-colors duration-300 flex flex-col justify-between"
     >
-      <Navbar theme={theme} setTheme={setTheme} />
+      {/* Main Content Wrapper taaki Footer hamesha screen ke bottom par rahe */}
+      <div className="flex-grow">
+        <Navbar theme={theme} setTheme={setTheme} />
 
-      <Routes>
-        <Route
-          path="/link"
-          element={
-            <Protected>
-              <list />
-            </Protected>
-          }
-        />
-        <Route
-          path="/add"
-          element={
-            <Protected>
-              <AddTask />
-            </Protected>
-          }
-        />
-        <Route path="/update/:id" element={<UpdateTask />} />
-        <Route path="/signup" element={<SignUp />} />
-        <Route path="/login" element={<Login />} />
-      </Routes>
+        <Routes>
+          {/* Default Route */}
+          <Route
+            path="/"
+            element={
+              isAuthenticated ? (
+                <Navigate to="/link" />
+              ) : (
+                <Navigate to="/login" />
+              )
+            }
+          />
+
+          {/* Public Routes (Agar user logged in hai, to login/signup par na jaa paye) */}
+          <Route
+            path="/signup"
+            element={isAuthenticated ? <Navigate to="/link" /> : <SignUp />}
+          />
+          <Route
+            path="/login"
+            element={isAuthenticated ? <Navigate to="/link" /> : <Login />}
+          />
+
+          {/* Protected Routes */}
+          <Route
+            path="/link"
+            element={
+              <Protected>
+                <List />
+              </Protected>
+            }
+          />
+
+          <Route
+            path="/add"
+            element={
+              <Protected>
+                <AddTask />
+              </Protected>
+            }
+          />
+
+          <Route
+            path="/update/:id"
+            element={
+              <Protected>
+                <UpdateTask />
+              </Protected>
+            }
+          />
+
+          {/* Invalid Route */}
+          <Route
+            path="*"
+            element={
+              isAuthenticated ? (
+                <Navigate to="/link" />
+              ) : (
+                <Navigate to="/login" />
+              )
+            }
+          />
+        </Routes>
+      </div>
 
       <Footer />
     </div>
